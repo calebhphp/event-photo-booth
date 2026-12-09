@@ -2,18 +2,21 @@
 
 A kiosk photo booth for event stands: guests register, take a webcam photo with the event frame, get it by email, and can opt in to a photo wall on the stand's TV.
 
-I have built booth software for events since 2018. The first version of this one ran at a pharma sponsor booth at a large medical congress in São Paulo: a framed webcam photo, a photo wall, and an app for the booth photographer to register who was in each picture. This repository is a brand-free rewrite with two fictional events as themes.
+I have built booth software for events since 2018. The first version of this one ran at a pharma sponsor booth at a large medical congress in São Paulo: a framed webcam photo, a photo wall, and an app for the booth photographer to register who was in each picture. This repository is a brand-free rewrite with two fictional events as themes: Arena Pop 2027, a pop-culture fair drawn as a comic page, and Expo Cânhamo Brasil 2027, a business trade fair of the hemp and medicinal cannabis industry (adults only, B2B) with a botanical, editorial look.
 
 ## Screens
 
 | | |
 |---|---|
-| ![Start screen](docs/screenshots/attract.png) Start screen, shown while the kiosk is idle | ![Registration](docs/screenshots/registration.png) Registration with three separate consents |
-| ![Camera, Vértice theme](docs/screenshots/camera-vertice.png) Camera and countdown, theme `vertice` | ![Camera, Arena theme](docs/screenshots/camera-arena.png) The same screen, theme `arena` |
-| ![Review](docs/screenshots/review.png) Review, with up to 3 retakes | ![Sent](docs/screenshots/sent.png) Sent, with the masked email |
+| ![Start screen, Arena theme](docs/screenshots/attract-arena.png) Start screen, theme `arena`. The dots follow the finger | ![Start screen, Cânhamo theme](docs/screenshots/attract-canhamo.png) Start screen, theme `canhamo`. The stalks lean away from the finger |
+| ![Registration](docs/screenshots/registration.png) Registration with three separate consents | ![Countdown, Arena theme](docs/screenshots/countdown-arena.png) Countdown, theme `arena` |
+| ![Countdown, Cânhamo theme](docs/screenshots/countdown-canhamo.png) Countdown, theme `canhamo` | ![Review](docs/screenshots/review.png) Review, with up to 3 retakes |
+| ![Sent](docs/screenshots/sent.png) Sent, with the masked email | ![Hidden frame](docs/screenshots/secret-frame.png) One of the hidden frames (see "Motion") |
 | ![Photographer mode](docs/screenshots/photographer.png) Photographer mode: find the guest, upload, send | ![Moderation queue](docs/screenshots/moderation-queue.png) Wall approval queue |
 
-![Photo wall on a 1920x1080 TV](docs/screenshots/wall.png)
+![Photo wall on a 1920x1080 TV, Arena theme](docs/screenshots/wall-arena.png)
+
+![Photo wall on a 1920x1080 TV, Cânhamo theme](docs/screenshots/wall-canhamo.png)
 
 Every person in the screenshots is a drawn placeholder and every name is made up. The UI is in Brazilian Portuguese; all of its text lives in `src/lang/pt-BR.php`.
 
@@ -32,6 +35,7 @@ Every person in the screenshots is a drawn placeholder and every name is made up
 
 - Shows a photo only when the guest opted in and the photo was approved. No names, emails or codes are sent to this page.
 - Refreshes every 8 seconds. A photo the team takes down disappears on the next refresh.
+- A new photo takes the large tile, labeled "Acabou de chegar", while the others slide to make room. When nothing new arrives, the large tile trades places with a small one every 16 seconds.
 
 **Photographer mode** (`/photographer.php`, staff PIN)
 
@@ -41,6 +45,15 @@ Every person in the screenshots is a drawn placeholder and every name is made up
 **Wall approval** (`/admin.php`, staff PIN)
 
 - Queue of the photos waiting, on the wall and off the wall. A person can approve, reject or reverse any decision, including the automated ones.
+
+## Motion
+
+- Start screen: a canvas background that moves on its own and reacts to touch. In `arena` it is a halftone dot field (dots swell under the finger, a tap sends a ring through them). In `canhamo` it is a field of stalks in a breeze (they lean away from the finger, a tap is a gust). A reel of sample prints scrolls beside the text.
+- Countdown: each second the number lands, a ring drains (or the comic burst changes color) and the stage border takes a beat.
+- Shutter: white flash, a small kick of the stage, then the shot develops from white like an instant print.
+- Sending and sent: the photo leans back while a light sweeps over it, then settles as the "Foto enviada" stamp comes down.
+- No animation delays a tap: buttons respond on the first frame and the background canvas ignores pointer events. With `prefers-reduced-motion` every animation is off and the canvas draws a single frame.
+- There are two easter eggs. Hints: the sticker in the top right corner of the frame likes to be tapped, and the start screen rewards a patient finger.
 
 ## The AI check
 
@@ -75,7 +88,7 @@ BOOTH_STAFF_PIN=4827 php -S localhost:8000 -t public
 
 Open http://localhost:8000. Browsers allow the camera only on `localhost` or HTTPS.
 
-To look around without a camera, with fictional guests and drawn sample photos:
+To look around without a camera, with fictional guests and drawn sample photos (`docs/demo-photos` has one set per theme, and the seed uses the set of `BOOTH_THEME`):
 
 ```bash
 export BOOTH_DEMO=1 BOOTH_AI=demo BOOTH_STAFF_PIN=4827 BOOTH_STORAGE=/tmp/booth-demo
@@ -83,13 +96,13 @@ php bin/seed-demo.php
 php -S localhost:8000 -t public
 ```
 
-Then open `/booth.php?demo=1&state=review` (also `camera`, `countdown`, `sent`, `nocamera`, `offline`), add `&theme=arena` to switch theme, and open `/wall.php`, `/photographer.php` and `/admin.php`. `BOOTH_DEMO=1` also lets staff screens and photos open read-only without the PIN, so do not set it at a real event.
+Then open `/booth.php?demo=1&state=review` (also `camera`, `countdown`, `sending`, `sent`, `nocamera`, `offline`), add `&theme=canhamo` to switch theme, add `&still=1` to freeze every animation on its final frame (the screenshots use it), and open `/wall.php`, `/photographer.php` and `/admin.php`. `BOOTH_DEMO=1` also lets staff screens and photos open read-only without the PIN, so do not set it at a real event.
 
 ## Configuration
 
 | Variable | Default | What it does |
 |---|---|---|
-| `BOOTH_THEME` | `vertice` | `vertice` (Congresso Vértice de Cardiologia 2027) or `arena` (Arena Pop 2027). Each theme has its colors, type and SVG frame |
+| `BOOTH_THEME` | `arena` | `arena` (Arena Pop 2027) or `canhamo` (Expo Cânhamo Brasil 2027). Each theme has its colors, type, copy, SVG frame and start screen background |
 | `BOOTH_EVENT_NAME` | from the theme | Event name on screen and in the email |
 | `BOOTH_STAFF_PIN` | empty | PIN for photographer mode and the approval queue. Empty keeps both closed |
 | `BOOTH_AI` | `off` | `off`, `demo` or `claude` (see "The AI check") |
@@ -102,7 +115,7 @@ Then open `/booth.php?demo=1&state=review` (also `camera`, `countdown`, `sent`, 
 | `MAIL_FROM` | `no-reply@example.com` | Sender address |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` | | SMTP server (STARTTLS) |
 
-To add a theme: add an entry to `src/themes.php`, draw a 1280x960 SVG frame with a transparent window in `public/frames/`, and add a `[data-theme="..."]` block with the color and type tokens to `public/assets/booth.css`. The themes use system fonts so the kiosk looks the same with no network.
+To add a theme: add an entry to `src/themes.php` (it can also replace any interface text), draw a 1280x960 SVG frame with a transparent window in `public/frames/` plus a hidden one, and add a `[data-theme="..."]` block with the color and type tokens to `public/assets/booth.css`. The themes use system fonts so the kiosk looks the same with no network.
 
 ## Tests
 
@@ -121,7 +134,7 @@ No test framework and no network. The suite covers:
 
 ## Stack
 
-PHP 8.2, SQLite (PDO), PHPMailer, Anthropic PHP SDK (optional), vanilla JavaScript (getUserMedia, canvas, IndexedDB), plain CSS.
+PHP 8.2, SQLite (PDO), PHPMailer, Anthropic PHP SDK (optional), vanilla JavaScript (getUserMedia, canvas, IndexedDB, Web Animations), plain CSS.
 
 ## License
 

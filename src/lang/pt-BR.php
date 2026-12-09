@@ -89,6 +89,12 @@ return [
     'idle.stay'          => 'Continuar aqui',
     'idle.leave'         => 'Encerrar agora',
 
+    // Small surprises
+    'snap.word'          => '',
+    'egg.frame'          => 'Moldura secreta liberada',
+    'egg.frame_off'      => 'Moldura original de volta',
+    'egg.attract'        => 'Você achou um segredo. Agora vá tirar a sua foto!',
+
     // Upload responses
     'up.register'        => 'Faça o cadastro antes de tirar a foto.',
     'up.saved_no_mail'   => 'A foto foi salva, mas o e-mail não saiu. Avise a equipe.',
@@ -107,6 +113,8 @@ return [
     'wall.empty'         => 'As fotos aprovadas aparecem aqui.',
     'wall.empty_lead'    => 'Tire a sua na cabine e marque a opção do telão.',
     'wall.photo_alt'     => 'Foto de visitante com a moldura do evento',
+    'wall.live'          => 'Ao vivo',
+    'wall.new'           => 'Acabou de chegar',
     'wall.note'          => 'Só aparecem fotos de quem autorizou. Sem nomes.',
 
     // Staff

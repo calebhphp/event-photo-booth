@@ -53,22 +53,27 @@ if (!$registering) {
     page_open(t('app.title'), 'attract');
     ?>
 <main id="conteudo" class="attract">
-    <svg class="attract__pulse" viewBox="0 0 1280 220" preserveAspectRatio="none" fill="none" aria-hidden="true">
-        <path d="M0 150H548l12-14 12 14h14l22-130 26 180 16-50h632" stroke="currentColor" stroke-width="5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
-    </svg>
-    <div>
+    <canvas class="attract__field" id="field" aria-hidden="true"></canvas>
+    <div class="attract__copy">
         <p class="attract__event"><?= e($config['event_name']) ?></p>
         <h1><?= e(t('attract.title')) ?></h1>
         <p class="attract__lead"><?= e(t('attract.lead')) ?></p>
         <a class="btn btn--primary btn--giant start-pulse" href="/?tela=cadastro<?= e($themeQuery) ?>"><?= Icons::svg('camera', 40) ?><?= e(t('attract.start')) ?></a>
         <p class="attract__privacy"><?= Icons::svg('shield', 22) ?><?= e(t('attract.privacy')) ?></p>
     </div>
-    <div class="prints" role="img" aria-label="<?= e(t('attract.photo_alt')) ?>">
-        <div class="print print--back"><?= silhouette_svg(5) ?><img src="<?= e($theme['frame']) ?>" alt=""></div>
-        <div class="print"><?= silhouette_svg(0) ?><img src="<?= e($theme['frame']) ?>" alt=""></div>
+    <?php // A reel of sample prints that never stops. The list is doubled so the loop has no seam. ?>
+    <div class="reel" role="img" aria-label="<?= e(t('attract.photo_alt')) ?>">
+        <div class="reel__track">
+            <?php foreach ([0, 5, 3, 6, 0, 5, 3, 6] as $v): ?>
+            <div class="print"><?= silhouette_svg($v) ?><img src="<?= e($theme['frame']) ?>" alt=""></div>
+            <?php endforeach ?>
+        </div>
     </div>
 </main>
 <script src="/assets/queue.js"></script>
+<script src="/assets/fx.js"></script>
+<script src="/assets/attract.js"></script>
+<script>Attract.egg(<?= json_encode(t('egg.attract'), JSON_HEX_TAG | JSON_UNESCAPED_UNICODE) ?>);</script>
 </body>
 </html>
 <?php

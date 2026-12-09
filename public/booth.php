@@ -23,6 +23,8 @@ $js = [
     'demo'       => $demo,
     'demoState'  => $demo ? (string) ($_GET['state'] ?? 'camera') : null,
     'frame'      => $theme['frame'],
+    'secret'     => $theme['secret'],
+    'still'      => $config['demo'] && isset($_GET['still']),
     'token'      => $guest['upload_token'],
     'retakesLeft' => $left,
     'strings'    => [
@@ -32,6 +34,8 @@ $js = [
         'auto'      => t('sent.auto'),
         'retryIn'   => t('offline.retry_in'),
         'generic'   => t('error.generic'),
+        'secret'    => t('egg.frame'),
+        'secretOff' => t('egg.frame_off'),
     ],
 ];
 
@@ -50,8 +54,13 @@ kiosk_bar(2);
             <img id="frame" src="<?= e($theme['frame']) ?>" alt="">
             <div class="stage__msg" id="stage-starting"><span class="spinner"></span><?= e(t('cam.starting')) ?></div>
             <div class="stage__msg" id="stage-nocam" hidden><?= Icons::svg('camera-off', 96) ?></div>
-            <div class="count" id="count" hidden aria-hidden="true"></div>
+            <div class="count" id="count" hidden aria-hidden="true">
+                <svg class="count__ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" pathLength="100"/></svg>
+                <span id="count-n"></span>
+            </div>
             <div class="flash" id="flash"></div>
+            <?php if (t('snap.word') !== ''): ?><p class="snap" id="snap" aria-hidden="true"><?= e(t('snap.word')) ?></p><?php endif ?>
+            <span class="stage__sweep" aria-hidden="true"></span>
             <p class="stamp" id="stamp" hidden><?= Icons::svg('check') ?><?= e(t('sent.title')) ?></p>
             <p class="stage__badge" id="saved" hidden><?= Icons::svg('offline') ?><?= e(t('offline.title')) ?></p>
         </div>
@@ -144,6 +153,7 @@ kiosk_bar(2);
 <script type="application/json" id="booth-config"><?= json_encode($js, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) ?></script>
 <script src="/assets/queue.js"></script>
 <script src="/assets/idle.js"></script>
+<script src="/assets/fx.js"></script>
 <script src="/assets/booth.js"></script>
 </body>
 </html>

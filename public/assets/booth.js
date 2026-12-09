@@ -6,7 +6,16 @@ const source = $('source');
 const canvas = $('shot');
 const frame = $('frame');
 const count = $('count');
+const countN = $('count-n');
+const stage = $('stage');
 const live = $('live');
+
+// Restarts a CSS animation that is tied to a class.
+function replay(el, name) {
+  el.classList.remove(name);
+  void el.offsetWidth;
+  el.classList.add(name);
+}
 
 let retakesLeft = cfg.retakesLeft;
 let state = '';
@@ -89,10 +98,10 @@ function countdown(from = 3) {
   setState('countdown');
   let left = from;
   const paint = () => {
-    count.textContent = left;
-    count.classList.remove('tick');
-    void count.offsetWidth;
-    count.classList.add('tick');
+    countN.textContent = left;
+    count.dataset.n = left;
+    replay(count, 'tick');
+    replay(stage, 'beat');
     live.textContent = cfg.strings.countSay.replace('{n}', left);
   };
   paint();
@@ -101,9 +110,11 @@ function countdown(from = 3) {
     if (left > 0) return paint();
     clearInterval(timer);
     draw();
-    $('flash').classList.remove('go');
-    void $('flash').offsetWidth;
-    $('flash').classList.add('go');
+    stage.classList.remove('beat');
+    replay($('flash'), 'go');
+    replay(stage, 'kick');
+    if ($('snap')) replay($('snap'), 'go');
+    replay(canvas, 'develop'); // the shot fades up from white like an instant print
     showReview();
   }, 1000);
 }
@@ -154,7 +165,12 @@ async function retryQueued() {
 }
 
 async function send() {
-  if (cfg.demo) return showSent();
+  if (cfg.demo) {
+    // No upload in demo mode: show the sending state for a moment so the whole flow can be seen.
+    setState('sending');
+    setTimeout(showSent, 1300);
+    return;
+  }
   setState('sending');
   const item = { token: cfg.token, image: canvas.toDataURL('image/png') };
   try {
@@ -177,13 +193,37 @@ $('cam-retry').addEventListener('click', startCamera);
 $('net-retry').addEventListener('click', retryQueued);
 window.addEventListener('online', () => { if (state === 'offline') retryQueued(); });
 
+// Easter egg: five quick taps on the sticker in the top right corner of the frame swap in a hidden frame.
+let cornerTaps = [];
+stage.addEventListener('pointerdown', (e) => {
+  if (state !== 'camera') return;
+  const box = stage.getBoundingClientRect();
+  if (e.clientX < box.right - box.width * 0.26 || e.clientY > box.top + box.height * 0.3) return;
+  const now = performance.now();
+  cornerTaps = cornerTaps.filter((t) => now - t < 2500).concat(now);
+  if (cornerTaps.length < 5) return;
+  cornerTaps = [];
+  const secret = stage.dataset.secret !== '1';
+  stage.dataset.secret = secret ? '1' : '0';
+  frame.src = secret ? cfg.secret : cfg.frame;
+  replay(frame, 'swap');
+  if (secret) Fx.confetti(e.clientX, e.clientY);
+  Fx.toast(secret ? cfg.strings.secret : cfg.strings.secretOff);
+});
+
 (async () => {
   await startCamera();
   if (!cfg.demo || cfg.demoState === 'camera') return;
   // Demo states for screenshots.
+  if (cfg.demoState === 'secret') {
+    frame.src = cfg.secret;
+    return;
+  }
   if (cfg.demoState === 'countdown') {
     setState('countdown');
-    count.textContent = '2';
+    countN.textContent = '2';
+    count.dataset.n = '2';
+    stage.classList.add('beat');
     return;
   }
   if (cfg.demoState === 'nocamera') return setState('nocamera');

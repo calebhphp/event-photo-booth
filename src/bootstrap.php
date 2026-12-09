@@ -23,7 +23,7 @@ $strings = require __DIR__ . '/lang/pt-BR.php';
 
 $config = [
     'storage'      => getenv('BOOTH_STORAGE') ?: __DIR__ . '/../storage',
-    'theme'        => getenv('BOOTH_THEME') ?: 'vertice',
+    'theme'        => getenv('BOOTH_THEME') ?: 'arena',
     'event_name'   => getenv('BOOTH_EVENT_NAME') ?: '',
     'staff_pin'    => (string) (getenv('BOOTH_STAFF_PIN') ?: ''),
     'ai'           => getenv('BOOTH_AI') ?: 'off', // off | demo | claude
@@ -41,12 +41,13 @@ $config = [
 if (PHP_SAPI !== 'cli') {
     session_start();
     // BOOTH_DEMO=1 lets ?theme= switch the look, so both themes can be previewed from one server.
+    // It also enables ?still=1, which freezes every animation on its final frame (used for the screenshots).
     if ($config['demo'] && isset($_GET['theme'])) {
         $config['theme'] = (string) $_GET['theme'];
     }
 }
 if (!isset($themes[$config['theme']])) {
-    $config['theme'] = 'vertice';
+    $config['theme'] = 'arena';
 }
 $theme = $themes[$config['theme']];
 if ($config['event_name'] === '') {
@@ -86,11 +87,11 @@ function e(?string $value): string
     return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 }
 
-/** Interface text. Strings live in src/lang/pt-BR.php; {name} placeholders are replaced, not escaped. */
+/** Interface text. Strings live in src/lang/pt-BR.php (a theme may replace some in src/themes.php); {name} placeholders are replaced, not escaped. */
 function t(string $key, array $vars = []): string
 {
     global $strings;
-    $text = $strings[$key] ?? $key;
+    $text = $GLOBALS['theme']['copy'][$key] ?? $strings[$key] ?? $key;
     foreach ($vars as $name => $value) {
         $text = str_replace('{' . $name . '}', (string) $value, $text);
     }
