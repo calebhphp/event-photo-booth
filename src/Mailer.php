@@ -47,10 +47,10 @@ final class Mailer
         $mail->CharSet = 'UTF-8';
         $mail->setFrom($this->config['mail_from'], $this->config['event_name']);
         $mail->addAddress($toEmail, $toName);
-        $mail->Subject = 'Your photo from ' . $this->config['event_name'];
+        $mail->Subject = t('mail.subject', ['event' => $this->config['event_name']]);
         $mail->isHTML(true);
         $mail->Body = $html;
-        $mail->addAttachment($photoPath, 'photo.png');
+        $mail->addAttachment($photoPath, 'foto.png');
         $mail->send();
     }
 }

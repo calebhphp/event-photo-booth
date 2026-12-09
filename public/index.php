@@ -4,65 +4,137 @@ declare(strict_types=1);
 
 require __DIR__ . '/../src/bootstrap.php';
 
+const STATES = ['AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO'];
+
 $errors = [];
-$old = ['name' => '', 'email' => '', 'state' => ''];
+$old = ['name' => '', 'email' => '', 'state' => '', 'privacy' => false, 'marketing' => false, 'wall' => false];
+$registering = ($_GET['tela'] ?? '') === 'cadastro' || $_SERVER['REQUEST_METHOD'] === 'POST';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    if (!hash_equals(csrf_token(), (string) ($_POST['csrf'] ?? ''))) {
+    if (!csrf_ok($_POST['csrf'] ?? null)) {
         http_response_code(419);
-        exit('Invalid form token. Reload the page and try again.');
+        exit(e(t('err.csrf')));
     }
 
     $old = [
-        'name'  => trim((string) ($_POST['name'] ?? '')),
-        'email' => trim((string) ($_POST['email'] ?? '')),
-        'state' => strtoupper(trim((string) ($_POST['state'] ?? ''))),
+        'name'      => trim((string) ($_POST['name'] ?? '')),
+        'email'     => trim((string) ($_POST['email'] ?? '')),
+        'state'     => strtoupper(trim((string) ($_POST['state'] ?? ''))),
+        'privacy'   => !empty($_POST['privacy']),
+        'marketing' => !empty($_POST['marketing']),
+        'wall'      => !empty($_POST['wall']),
     ];
 
     if ($old['name'] === '' || mb_strlen($old['name']) > 80) {
-        $errors[] = 'Please enter your name (up to 80 characters).';
+        $errors['name'] = t('err.name');
     }
-    if (!filter_var($old['email'], FILTER_VALIDATE_EMAIL)) {
-        $errors[] = 'Please enter a valid email.';
+    if (!filter_var($old['email'], FILTER_VALIDATE_EMAIL) || strlen($old['email']) > 190) {
+        $errors['email'] = t('err.email');
     }
-    if ($old['state'] !== '' && !preg_match('/^[A-Z]{2}$/', $old['state'])) {
-        $errors[] = 'State must be a two-letter code.';
+    if ($old['state'] !== '' && !in_array($old['state'], STATES, true)) {
+        $errors['state'] = t('err.state');
     }
-    if (empty($_POST['privacy'])) {
-        $errors[] = 'You need to accept the privacy notice to continue.';
+    if (!$old['privacy']) {
+        $errors['privacy'] = t('err.privacy');
     }
 
     if (!$errors) {
-        db()->prepare('INSERT INTO guests (name, email, state, marketing_opt_in, created_at) VALUES (?, ?, ?, ?, ?)')
-            ->execute([$old['name'], $old['email'], $old['state'] ?: null, empty($_POST['marketing']) ? 0 : 1, date('c')]);
-        $_SESSION['guest_id'] = (int) db()->lastInsertId();
+        $_SESSION['guest_id'] = booth()->registerGuest($old);
         redirect('/booth.php');
     }
+} elseif ($config['demo'] && isset($_GET['demo']) && $registering) {
+    // Filled-in example for screenshots.
+    $old = ['name' => 'Juliana Prado', 'email' => 'juliana@exemplo.com', 'state' => 'SP', 'privacy' => true, 'marketing' => false, 'wall' => true];
 }
+
+$themeQuery = $config['demo'] && isset($_GET['theme']) ? '&theme=' . rawurlencode($config['theme']) : '';
+
+if (!$registering) {
+    page_open(t('app.title'), 'attract');
+    ?>
+<main id="conteudo" class="attract">
+    <svg class="attract__pulse" viewBox="0 0 1280 220" preserveAspectRatio="none" fill="none" aria-hidden="true">
+        <path d="M0 150H548l12-14 12 14h14l22-130 26 180 16-50h632" stroke="currentColor" stroke-width="5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    </svg>
+    <div>
+        <p class="attract__event"><?= e($config['event_name']) ?></p>
+        <h1><?= e(t('attract.title')) ?></h1>
+        <p class="attract__lead"><?= e(t('attract.lead')) ?></p>
+        <a class="btn btn--primary btn--giant start-pulse" href="/?tela=cadastro<?= e($themeQuery) ?>"><?= Icons::svg('camera', 40) ?><?= e(t('attract.start')) ?></a>
+        <p class="attract__privacy"><?= Icons::svg('shield', 22) ?><?= e(t('attract.privacy')) ?></p>
+    </div>
+    <div class="prints" role="img" aria-label="<?= e(t('attract.photo_alt')) ?>">
+        <div class="print print--back"><?= silhouette_svg(5) ?><img src="<?= e($theme['frame']) ?>" alt=""></div>
+        <div class="print"><?= silhouette_svg(0) ?><img src="<?= e($theme['frame']) ?>" alt=""></div>
+    </div>
+</main>
+<script src="/assets/queue.js"></script>
+</body>
+</html>
+<?php
+    exit;
+}
+
+$wallNote = t('reg.wall_' . ai_mode());
+page_open(t('step.1'), 'registration');
+kiosk_bar(1);
 ?>
-<!doctype html>
-<html lang="en">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title><?= e($config['event_name']) ?> · Photo booth</title>
-    <link rel="stylesheet" href="/style.css">
-</head>
-<body>
-<main>
-    <h1>Take a framed photo and get it by email</h1>
-    <?php foreach ($errors as $error): ?><p class="error"><?= e($error) ?></p><?php endforeach ?>
-    <form method="post" class="card">
+<main id="conteudo" class="reg">
+    <h1><?= e(t('reg.title')) ?></h1>
+    <?php if ($errors): ?>
+    <div class="notice notice--bad" role="alert" tabindex="-1" id="erros">
+        <?= Icons::svg('alert') ?>
+        <div><?= e(t('reg.errors', ['n' => count($errors)])) ?>
+            <ul><?php foreach ($errors as $error): ?><li><?= e($error) ?></li><?php endforeach ?></ul>
+        </div>
+    </div>
+    <?php endif ?>
+    <form method="post" action="/<?= $themeQuery ? '?' . e(ltrim($themeQuery, '&')) : '' ?>" class="reg__grid" novalidate>
         <?= csrf_field() ?>
-        <label>Name *<input name="name" value="<?= e($old['name']) ?>" maxlength="80" required></label>
-        <label>Email *<input name="email" type="email" value="<?= e($old['email']) ?>" required></label>
-        <label>State (optional)<input name="state" value="<?= e($old['state']) ?>" maxlength="2" placeholder="SP"></label>
-        <label class="check"><input type="checkbox" name="privacy" value="1" required>
-            I agree that my name, email and photo are used to send me the picture and can be deleted on request.</label>
-        <label class="check"><input type="checkbox" name="marketing" value="1">
-            I want to receive news from the organizer (optional).</label>
-        <button>Continue</button>
+        <div class="reg__fields">
+            <?php foreach ([['name', 'text', 'name', 'words'], ['email', 'email', 'email', 'off']] as [$field, $type, $auto, $caps]): ?>
+            <div>
+                <label class="label" for="<?= $field ?>"><?= e(t('reg.' . $field)) ?></label>
+                <input class="field" id="<?= $field ?>" name="<?= $field ?>" type="<?= $type ?>" value="<?= e($old[$field]) ?>"
+                       maxlength="<?= $field === 'name' ? 80 : 190 ?>" autocomplete="off" autocapitalize="<?= $caps ?>" spellcheck="false" required
+                       <?= isset($errors[$field]) ? 'aria-invalid="true" aria-describedby="' . $field . '-erro"' : '' ?>>
+                <?php if (isset($errors[$field])): ?><p class="field-error" id="<?= $field ?>-erro"><?= Icons::svg('alert', 20) ?><?= e($errors[$field]) ?></p><?php endif ?>
+            </div>
+            <?php endforeach ?>
+            <div>
+                <label class="label" for="state"><?= e(t('reg.state')) ?> <small><?= e(t('reg.optional')) ?></small></label>
+                <select class="field" id="state" name="state">
+                    <option value=""><?= e(t('reg.state_none')) ?></option>
+                    <?php foreach (STATES as $uf): ?><option<?= $old['state'] === $uf ? ' selected' : '' ?>><?= $uf ?></option><?php endforeach ?>
+                </select>
+            </div>
+        </div>
+        <div>
+            <fieldset class="consents">
+                <legend><?= e(t('reg.consents')) ?></legend>
+                <label class="consent">
+                    <input type="checkbox" name="privacy" value="1" required<?= $old['privacy'] ? ' checked' : '' ?><?= isset($errors['privacy']) ? ' aria-invalid="true"' : '' ?>>
+                    <span class="consent__box"><?= Icons::svg('check', 26) ?></span>
+                    <span><span class="tag"><?= e(t('reg.required')) ?></span><?= e(t('reg.privacy')) ?></span>
+                </label>
+                <label class="consent">
+                    <input type="checkbox" name="wall" value="1"<?= $old['wall'] ? ' checked' : '' ?>>
+                    <span class="consent__box"><?= Icons::svg('check', 26) ?></span>
+                    <span><span class="tag"><?= e(t('reg.optional')) ?></span><?= e(t('reg.wall')) ?><small><?= e($wallNote) ?></small></span>
+                </label>
+                <label class="consent">
+                    <input type="checkbox" name="marketing" value="1"<?= $old['marketing'] ? ' checked' : '' ?>>
+                    <span class="consent__box"><?= Icons::svg('check', 26) ?></span>
+                    <span><span class="tag"><?= e(t('reg.optional')) ?></span><?= e(t('reg.marketing')) ?></span>
+                </label>
+            </fieldset>
+            <button class="btn btn--primary btn--wide"><?= e(t('reg.submit')) ?><?= Icons::svg('arrow') ?></button>
+        </div>
     </form>
 </main>
+<?php include __DIR__ . '/../src/idle-dialog.php' ?>
+<script src="/assets/queue.js"></script>
+<script src="/assets/idle.js"></script>
+<script>document.getElementById('erros')?.focus();</script>
 </body>
 </html>

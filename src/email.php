@@ -1,6 +1,6 @@
 <?php /** @var array $guest @var array $config */ ?>
-<div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; text-align: center; color: #1b1f24">
-    <h1 style="font-size: 22px">Hi, <?= e($guest['name']) ?>!</h1>
-    <p>Thanks for visiting us at <?= e($config['event_name']) ?>. Your photo is attached to this email.</p>
-    <p style="font-size: 12px; color: #5f6b7a">This is an automatic message. Please do not reply.</p>
+<div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 480px; margin: 0 auto; color: #14213a">
+    <h1 style="font-size: 22px"><?= e(t('mail.hello', ['name' => $guest['name']])) ?></h1>
+    <p><?= e(t('mail.body', ['event' => $config['event_name']])) ?></p>
+    <p style="font-size: 12px; color: #4a5868"><?= e(t('mail.footer')) ?></p>
 </div>

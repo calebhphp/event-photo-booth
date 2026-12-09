@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="960" viewBox="0 0 1280 960">
+  <!-- Arena Pop: grape border, slanted title band, halftone dots and a star sticker. -->
+  <defs>
+    <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse" patternTransform="rotate(-20)">
+      <circle cx="13" cy="13" r="6" fill="#3df0c8"/>
+    </pattern>
+    <linearGradient id="fade" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></linearGradient>
+    <mask id="m"><rect x="760" y="700" width="520" height="260" fill="url(#fade)"/></mask>
+  </defs>
+  <path fill="#ff5c93" d="M0 772 1280 712v40L0 812z"/>
+  <path fill="#25104f" d="M0 800 1280 740v220H0z"/>
+  <path fill="url(#dots)" mask="url(#m)" d="M0 800 1280 740v220H0z"/>
+  <rect x="14" y="14" width="1252" height="932" fill="none" stroke="#25104f" stroke-width="28"/>
+  <g transform="rotate(-2.7 60 920)">
+    <text x="56" y="918" fill="#fff6e5" font-family="Bahnschrift,'DIN Condensed','Avenir Next Condensed','Arial Narrow',sans-serif" font-size="124" font-weight="700" font-stretch="75%" style="font-stretch:75%" letter-spacing="1">ARENA POP</text>
+    <text x="640" y="918" fill="#3df0c8" font-family="Bahnschrift,'DIN Condensed','Avenir Next Condensed','Arial Narrow',sans-serif" font-size="124" font-weight="700" font-stretch="75%" style="font-stretch:75%">2027</text>
+  </g>
+  <g transform="translate(1150 130) rotate(12)">
+    <path fill="#3df0c8" stroke="#25104f" stroke-width="8" stroke-linejoin="round" d="M0-92 22-34 82-46 44 2 82 50 22 38 0 96-22 38-82 50-44 2-82-46-22-34z"/>
+  </g>
+</svg>

@@ -4,50 +4,30 @@ declare(strict_types=1);
 
 require __DIR__ . '/../src/bootstrap.php';
 
-header('Content-Type: application/json');
-
-function respond(int $status, string $message): never
-{
-    http_response_code($status);
-    echo json_encode(['message' => $message]);
-    exit;
-}
-
-$guestId = $_SESSION['guest_id'] ?? null;
-if (!$guestId) {
-    respond(401, 'Please register first.');
-}
-if (!hash_equals(csrf_token(), (string) ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? ''))) {
-    respond(419, 'Session expired. Reload the page.');
+// Kiosk upload. The guest is identified by the one-time token issued at registration, so a photo
+// queued while offline still reaches the right person after the kiosk moved on to the next guest.
+if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !csrf_ok($_SERVER['HTTP_X_CSRF_TOKEN'] ?? null)) {
+    json_out(419, ['message' => t('err.csrf')]);
 }
 
 $payload = json_decode((string) file_get_contents('php://input'), true);
+$guest = booth()->guestByUploadToken((string) ($payload['token'] ?? ''));
+if (!$guest) {
+    json_out(401, ['message' => t('up.register')]);
+}
 
 try {
     $bytes = Photo::fromDataUrl((string) ($payload['image'] ?? ''));
-} catch (InvalidArgumentException $e) {
-    respond(422, $e->getMessage());
+} catch (InvalidArgumentException) {
+    json_out(422, ['message' => t('up.bad_image')]);
 }
 
-$dir = $config['storage'] . '/photos';
-$file = Photo::store($bytes, $dir);
-
-$stmt = db()->prepare('SELECT name, email FROM guests WHERE id = ?');
-$stmt->execute([$guestId]);
-$guest = $stmt->fetch();
-
-ob_start();
-include __DIR__ . '/../src/email.php';
-$html = ob_get_clean();
-
-try {
-    (new Mailer($config))->sendPhoto($guest['email'], $guest['name'], $dir . '/' . $file, $html);
-} catch (Throwable $e) {
-    error_log('Photo email failed: ' . $e->getMessage());
-    respond(502, 'Photo saved, but the email could not be sent. Please ask the staff.');
+$result = deliver_photo($guest, $bytes, 'kiosk');
+header('Content-Type: application/json');
+if ($result['mailed']) {
+    finish_response(json_encode(['message' => 'sent', 'wall' => $result['wall']]));
+} else {
+    http_response_code(502);
+    finish_response(json_encode(['message' => t('up.saved_no_mail')], JSON_UNESCAPED_UNICODE));
 }
-
-db()->prepare('UPDATE guests SET photo = ?, photo_sent_at = ? WHERE id = ?')->execute([$file, date('c'), $guestId]);
-unset($_SESSION['guest_id']);
-
-echo json_encode(['message' => 'sent']);
+moderate_photo($result['photo'], $bytes);

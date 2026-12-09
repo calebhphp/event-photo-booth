@@ -1,11 +1,12 @@
 {
     "name": "calebhphp/event-photo-booth",
-    "description": "Webcam photo booth for events: guests register, take a framed photo and receive it by email.",
+    "description": "Event photo booth kiosk: framed webcam photo by email, photo wall, photographer upload and optional AI check for the wall.",
     "type": "project",
     "license": "MIT",
     "require": {
         "php": "^8.2",
         "ext-pdo_sqlite": "*",
-        "phpmailer/phpmailer": "^7.5"
+        "phpmailer/phpmailer": "^7.5",
+        "anthropic-ai/sdk": "*"
     }
 }
