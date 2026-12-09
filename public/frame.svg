@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="960" viewBox="0 0 1280 960">
+  <defs>
+    <mask id="hole">
+      <rect width="1280" height="960" fill="#fff"/>
+      <rect x="48" y="48" width="1184" height="760" rx="28" fill="#000"/>
+    </mask>
+  </defs>
+  <rect width="1280" height="960" fill="#2f6fed" mask="url(#hole)"/>
+  <text x="640" y="890" fill="#fff" font-family="Arial, sans-serif" font-size="56" font-weight="700" text-anchor="middle">Demo Event 2026</text>
+</svg>

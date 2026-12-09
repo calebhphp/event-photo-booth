@@ -1,0 +1,11 @@
+{
+    "name": "calebhphp/event-photo-booth",
+    "description": "Webcam photo booth for events: guests register, take a framed photo and receive it by email.",
+    "type": "project",
+    "license": "MIT",
+    "require": {
+        "php": "^8.2",
+        "ext-pdo_sqlite": "*",
+        "phpmailer/phpmailer": "^7.5"
+    }
+}
